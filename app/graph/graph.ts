@@ -25,8 +25,7 @@ export function buildWorkflow() {
 }
 
 export async function buildGraph() {
-  const checkpointer = createCheckpointer();
-  await checkpointer.setup();
+  const checkpointer = await createCheckpointer();
 
   const graph = buildWorkflow().compile({ checkpointer });
 

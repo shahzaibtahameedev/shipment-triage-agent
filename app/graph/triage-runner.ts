@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Command, INTERRUPT, isInterrupted, type StateSnapshot } from "@langchain/langgraph";
 import { buildGraph } from "./graph.ts";
+import { closeCheckpointer } from "../stores/db.ts";
 import { buildEvent, type CarrierFinding, type ClassifierDecision, type TriageStateType } from "./state.ts";
 import type { ApprovalRequest, ApprovalResponse } from "./approval.ts";
 import type { HumanDecision, TriageResult } from "../constants.ts";
@@ -76,7 +77,7 @@ export async function closeGraph(): Promise<void> {
 
   try {
     const { checkpointer } = await pendingGraph;
-    await checkpointer.end();
+    await closeCheckpointer(checkpointer);
   } catch {
     // The graph never connected, so there is nothing to close
   }
@@ -184,7 +185,7 @@ function finishRun(context: RunContext, startedAt: number, result: TriageStateTy
     const approvalRequest = result[INTERRUPT][0]?.value ?? null;
     log({
       event: LOG_EVENTS.APPROVAL_REQUESTED,
-      message: `${context.shipmentId} is waiting for human approval, checkpoint saved to Postgres`,
+      message: `${context.shipmentId} is waiting for human approval, checkpoint saved`,
       data: approvalRequest,
     });
     const pendingOutcome = toOutcome(context, startedAt, result, approvalRequest);

@@ -1,7 +1,7 @@
 import pg from "pg";
-import { DATABASE_URL, createCheckpointer } from "../app/stores/db.ts";
+import { DATABASE_URL, createPostgresCheckpointer } from "../app/stores/db.ts";
 
-const checkpointer = createCheckpointer();
+const checkpointer = createPostgresCheckpointer();
 const pool = new pg.Pool({ connectionString: DATABASE_URL });
 
 try {
