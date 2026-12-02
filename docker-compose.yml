@@ -1,6 +1,6 @@
 # Postgres for the LangGraph checkpointer, plus the API and the MCP tool server.
 # Start:  docker compose up -d --build      Stop:  docker compose down
-# See infra/RUNBOOK.md. The Angular UI stays outside Docker (npm run web).
+# See infra/RUNBOOK.md. The image includes the built Angular UI, served on 3001.
 # Checkpoints, fixtures and logs live in named volumes, so they survive
 # container restarts and nothing the app writes lives only in the container.
 services:
@@ -48,6 +48,7 @@ services:
 
   app:
     build: .
+    command: ["node", "--import", "tsx", "app/main.ts"]
     network_mode: "service:mcp"
     env_file: .env
     # environment wins over env_file, which is what overrides the loopback

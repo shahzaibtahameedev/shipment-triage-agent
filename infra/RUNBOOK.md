@@ -1,7 +1,7 @@
 # Runbook
 
 Three containers: `postgres` (checkpointer), `mcp` (tool server), `app` (API on
-port 3001). The Angular UI is **not** containerized.
+port 3001). The image includes the built Angular UI, which the API serves.
 
 Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` before the first start.
 
@@ -11,7 +11,8 @@ Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` before the first star
 docker compose up -d --build
 ```
 
-The API is published on `http://127.0.0.1:3001` only. Start the UI separately:
+The API and UI are published on `http://127.0.0.1:3001` only. For UI
+development with live reload, run the dev server instead:
 
 ```bash
 npm --prefix web start      # http://localhost:4200, proxies /api to 3001
@@ -72,3 +73,29 @@ step 1 did not reach the approval interrupt - check `docker compose logs app`.
   Later rebuilds do **not** refresh it, because shipments and prompt overrides
   are edited at runtime. Use `docker compose down -v` to reset to the shipped
   fixtures.
+
+## Railway
+
+Railway builds the root `Dockerfile` from GitHub, and `railway.json` sets the
+healthcheck path (`/health`). The image's default command runs the API and the
+MCP tool server together in one container, because the MCP server only accepts
+callers on localhost, so no start command is needed. The API also serves the
+built UI, so the public domain opens the app directly.
+
+Postgres is optional: without `DATABASE_URL` the checkpointer is in memory.
+
+Service variables:
+
+| Variable | Value |
+| --- | --- |
+| `OPENROUTER_API_KEY`, `MODEL`, `MODEL_SMALL`, `MODEL_STRONG`, `MODEL_BACKUP` | as in `.env` |
+| `DATABASE_URL` | optional, a hosted Postgres connection string |
+
+Do not set `API_PORT` or `API_HOST` there: the API listens on Railway's injected
+`PORT` and the image already binds `0.0.0.0`. Create the public URL under
+Settings > Networking > Generate Domain. The app has no login: anyone with the
+URL can use it and spend the OpenRouter key's credits.
+
+Shipment and prompt edits, `logs/agent-log.jsonl` and in-memory checkpoints live
+in the container, so they reset on every redeploy and every wake from sleep. A
+run waiting for approval when that happens has to be triaged again.

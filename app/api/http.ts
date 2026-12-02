@@ -1,4 +1,4 @@
-import type { Context, Next } from "hono";
+import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { z } from "zod";
 import { describeError, RunConflictError } from "../graph/triage-runner.ts";
@@ -7,7 +7,6 @@ export const HTTP_STATUS = {
   CREATED: 201,
   NO_CONTENT: 204,
   BAD_REQUEST: 400,
-  FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
   UNSUPPORTED_MEDIA_TYPE: 415,
@@ -15,11 +14,8 @@ export const HTTP_STATUS = {
 } as const;
 
 const JSON_CONTENT_TYPE = "application/json";
-const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
-const PORT_SEPARATOR = /:\d+$/;
 const INVALID_JSON_MESSAGE = "Request body must be valid JSON";
 const JSON_REQUIRED_MESSAGE = "Send the body as application/json";
-const LOCAL_ONLY_MESSAGE = "This API only accepts requests addressed to localhost";
 const VALIDATION_MESSAGE = "Validation failed";
 const BODY_PATH = "body";
 
@@ -79,17 +75,6 @@ export async function parseJsonBody<T extends z.ZodType>(c: Context, schema: T):
   }
 
   return parsed.data;
-}
-
-// Blocks DNS-rebinding: a request must be addressed to localhost, whatever resolved to us
-export async function requireLocalHost(c: Context, next: Next): Promise<void> {
-  const hostname = (c.req.header("host") ?? "").replace(PORT_SEPARATOR, "");
-
-  if (!LOCAL_HOSTNAMES.includes(hostname)) {
-    throw new ApiError(HTTP_STATUS.FORBIDDEN, LOCAL_ONLY_MESSAGE);
-  }
-
-  await next();
 }
 
 export function handleApiError(error: Error, c: Context): Response {
